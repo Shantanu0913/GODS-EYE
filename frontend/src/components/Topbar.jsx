@@ -1,21 +1,33 @@
 import { Bell, Search, ShieldCheck } from 'lucide-react'
 
-export default function Topbar({ title, connected }) {
+const connectionLabels = {
+  connecting: 'Connecting',
+  connected: 'Connected',
+  disconnected: 'Disconnected',
+}
+
+export default function Topbar({ title, connectionStatus, onRetry }) {
   return (
     <header className="topbar">
       <div>
-        <span className="eyebrow">COMMAND CENTER / LIVE</span>
+        <span className="eyebrow">COMMAND CENTER / PHASE 1</span>
         <h1>{title}</h1>
       </div>
       <div className="topbar-actions">
-        <label className="global-search">
+        <span className="planned-control" title="Search is planned and not available in Phase 1.">
           <Search size={16} />
-          <input aria-label="Global search" placeholder="Search system" />
-        </label>
-        <span className={connected ? 'connection connected' : 'connection'}>
-          <ShieldCheck size={15} /> {connected ? 'Backend connected' : 'Connecting'}
+          <span>Search planned</span>
         </span>
-        <button className="icon-button" aria-label="View alerts"><Bell size={18} /><span className="alert-count">3</span></button>
+        <span className={`connection ${connectionStatus}`}>
+          <ShieldCheck size={15} /> {connectionLabels[connectionStatus] || 'Disconnected'}
+        </span>
+        {connectionStatus === 'disconnected' ? (
+          <button className="retry-button" onClick={onRetry}>Retry</button>
+        ) : null}
+        <span className="planned-control notification-planned" title="Notifications are planned and not available in Phase 1.">
+          <Bell size={17} />
+          <span>Alerts planned</span>
+        </span>
       </div>
     </header>
   )

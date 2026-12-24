@@ -24,36 +24,91 @@ export default function App() {
   const [cameras, setCameras] = useState([])
   const [events, setEvents] = useState([])
   const [health, setHealth] = useState(null)
-  const [connected, setConnected] = useState(false)
-  const [error, setError] = useState('')
+  const [connectionStatus, setConnectionStatus] = useState('connecting')
+  const [loading, setLoading] = useState(true)
+  const [requestErrors, setRequestErrors] = useState([])
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
-    Promise.all([api.overview(), api.cameras(), api.events(), api.health()])
-      .then(([overviewData, cameraData, eventData, healthData]) => {
-        setOverview(overviewData)
-        setCameras(cameraData.items)
-        setEvents(eventData.items)
-        setHealth(healthData)
-        setConnected(true)
+    const controller = new AbortController()
+    const requests = [
+      { name: 'Overview', load: api.overview, save: setOverview },
+      { name: 'Cameras', load: api.cameras, save: setCameras },
+      { name: 'Events', load: api.events, save: setEvents },
+    ]
+
+    setConnectionStatus('connecting')
+    setLoading(true)
+    const healthRequest = api.health(controller.signal).then(
+      (healthData) => {
+        if (!controller.signal.aborted) {
+          setHealth(healthData)
+          setConnectionStatus('connected')
+        }
+        return { status: 'fulfilled' }
+      },
+      (reason) => {
+        if (!controller.signal.aborted) setConnectionStatus('disconnected')
+        return { status: 'rejected', reason }
+      },
+    )
+    const dataRequests = Promise.allSettled(
+      requests.map(({ load }) => load(controller.signal)),
+    )
+
+    Promise.all([healthRequest, dataRequests]).then(([healthResult, results]) => {
+      if (controller.signal.aborted) return
+      const failures = []
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          requests[index].save(result.value)
+          return
+        }
+        failures.push({
+          name: requests[index].name,
+          message: result.reason instanceof Error ? result.reason.message : 'Unexpected request failure.',
+        })
       })
-      .catch((requestError) => {
-        setError(requestError.message)
-        setConnected(false)
-      })
-  }, [])
+      if (healthResult.status === 'rejected') {
+        failures.push({
+          name: 'Health',
+          message: healthResult.reason instanceof Error
+            ? healthResult.reason.message
+            : 'Unexpected request failure.',
+        })
+      }
+
+      setRequestErrors(failures)
+      setLoading(false)
+    })
+
+    return () => controller.abort()
+  }, [refreshKey])
+
+  function retryRequests() {
+    setRefreshKey((current) => current + 1)
+  }
 
   function renderPage() {
-    if (activePage === 'overview') return <Overview overview={overview} health={health} events={events} />
-    if (activePage === 'cameras') return <LiveCameras cameras={cameras} />
+    if (activePage === 'overview') return <Overview overview={overview} health={health} events={events} loading={loading} />
+    if (activePage === 'cameras') return <LiveCameras cameras={cameras} loading={loading} />
     return <PlaceholderPage title={titles[activePage]} />
   }
 
   return (
     <div className="app-shell">
-      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+      <Sidebar activePage={activePage} onNavigate={setActivePage} connectionStatus={connectionStatus} />
       <main className="main-content">
-        <Topbar title={titles[activePage]} connected={connected} />
-        {error && <div className="error-banner">{error}. Start the FastAPI backend on port 8000.</div>}
+        <Topbar title={titles[activePage]} connectionStatus={connectionStatus} onRetry={retryRequests} />
+        {requestErrors.length > 0 && (
+          <div className="error-banner" role="alert">
+            <div>
+              <strong>Some backend requests failed.</strong>
+              {requestErrors.map(({ name, message }) => <p key={name}>{name}: {message}</p>)}
+            </div>
+            <button className="retry-button" onClick={retryRequests}>Retry</button>
+          </div>
+        )}
         <div className="page-content">{renderPage()}</div>
       </main>
     </div>

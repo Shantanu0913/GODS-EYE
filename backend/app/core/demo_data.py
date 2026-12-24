@@ -1,8 +1,8 @@
 CAMERAS = [
-    {"id": "CAM-001", "name": "North Gate", "location": "Sector A", "type": "IP", "status": "online", "source": "rtsp://authorized.demo/north-gate", "demo": True, "lat": 28.6139, "lng": 77.2090},
-    {"id": "CAM-002", "name": "Main Lobby", "location": "Main Building", "type": "IP", "status": "online", "source": "rtsp://authorized.demo/main-lobby", "demo": True, "lat": 28.6145, "lng": 77.2101},
-    {"id": "CAM-003", "name": "Parking East", "location": "Parking Area", "type": "Upload", "status": "online", "source": "demo/east-parking.mp4", "demo": True, "lat": 28.6128, "lng": 77.2112},
-    {"id": "CAM-004", "name": "West Corridor", "location": "Sector C", "type": "Webcam", "status": "offline", "source": "0", "demo": True, "lat": 28.6132, "lng": 77.2081},
+    {"id": "CAM-001", "name": "North Gate", "location": "Sector A", "type": "IP", "status": "online", "source": "demo://north-gate", "demo": True, "lat": 28.6139, "lng": 77.2090},
+    {"id": "CAM-002", "name": "Main Lobby", "location": "Main Building", "type": "IP", "status": "online", "source": "demo://main-lobby", "demo": True, "lat": 28.6145, "lng": 77.2101},
+    {"id": "CAM-003", "name": "Parking East", "location": "Parking Area", "type": "Upload", "status": "online", "source": "demo://east-parking", "demo": True, "lat": 28.6128, "lng": 77.2112},
+    {"id": "CAM-004", "name": "West Corridor", "location": "Sector C", "type": "Webcam", "status": "offline", "source": "demo://webcam", "demo": True, "lat": 28.6132, "lng": 77.2081},
 ]
 
 EVENTS = [
@@ -17,7 +17,6 @@ SYSTEM_METRICS = {
     "gpu_percent": None,
     "processing_fps": 24.8,
     "avg_inference_ms": 41,
-    "backend_status": "connected",
     "demo": True,
 }
 

@@ -15,7 +15,15 @@ const items = [
   { id: 'settings', label: 'System Settings', icon: Settings },
 ]
 
-export default function Sidebar({ activePage, onNavigate }) {
+const statusLabels = {
+  connecting: ['Connecting', 'Checking backend availability'],
+  connected: ['Backend connected', 'Health endpoint responding'],
+  disconnected: ['Backend disconnected', 'Health endpoint unavailable'],
+}
+
+export default function Sidebar({ activePage, onNavigate, connectionStatus }) {
+  const [status, description] = statusLabels[connectionStatus] || statusLabels.disconnected
+
   return (
     <aside className="sidebar">
       <button className="brand" onClick={() => onNavigate('overview')} aria-label="Go to Overview">
@@ -30,6 +38,7 @@ export default function Sidebar({ activePage, onNavigate }) {
           <button
             key={id}
             className={activePage === id ? 'nav-item active' : 'nav-item'}
+            aria-label={label}
             onClick={() => onNavigate(id)}
           >
             <Icon size={18} strokeWidth={1.8} />
@@ -37,9 +46,9 @@ export default function Sidebar({ activePage, onNavigate }) {
           </button>
         ))}
       </nav>
-      <div className="sidebar-status">
+      <div className={`sidebar-status ${connectionStatus}`} role="status" title={description}>
         <span className="status-dot" />
-        <div><strong>System Online</strong><small>All core services operational</small></div>
+        <div><strong>{status}</strong><small>{description}</small></div>
       </div>
     </aside>
   )

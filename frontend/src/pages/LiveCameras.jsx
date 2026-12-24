@@ -2,17 +2,33 @@ import { Plus } from 'lucide-react'
 import CameraCard from '../components/CameraCard'
 import Panel from '../components/Panel'
 
-export default function LiveCameras({ cameras }) {
+export default function LiveCameras({ cameras, loading }) {
+  const cameraList = Array.isArray(cameras) ? cameras : []
+  const onlineCount = cameraList.filter((camera) => camera?.status === 'online').length
+  const offlineCount = cameraList.filter((camera) => camera?.status === 'offline').length
+
   return (
     <div>
       <div className="page-toolbar">
-        <div><h2>Camera Network</h2><p>{cameras.length} sources · demonstration inventory</p></div>
-        <button className="primary-button" disabled title="Camera creation will be enabled in Phase 2"><Plus size={16} /> Add Camera <span>Phase 2</span></button>
+        <div><h2>Camera Network</h2><p>{cameraList.length} sources · demonstration inventory</p></div>
+        <span className="planned-action" title="Camera management is planned but not available in Phase 1."><Plus size={16} /> Camera management planned</span>
       </div>
-      <Panel title="Live Feed Grid" subtitle="Authorized sources · DEMO PREVIEW" action={<span className="panel-status">3 ONLINE · 1 OFFLINE</span>}>
-        <div className="camera-grid-view">
-          {cameras.map((camera) => <CameraCard key={camera.id} camera={camera} />)}
-        </div>
+      <Panel
+        title="Camera Feed Previews"
+        subtitle="All cards are simulated inventory, not live video feeds."
+        action={<span className="panel-status">{onlineCount} DEMO ONLINE · {offlineCount} DEMO OFFLINE</span>}
+      >
+        {loading ? (
+          <div className="empty-state" role="status">Loading camera inventory…</div>
+        ) : cameraList.length === 0 ? (
+          <div className="empty-state">No camera inventory is available.</div>
+        ) : (
+          <div className="camera-grid-view">
+            {cameraList.map((camera, index) => (
+              <CameraCard key={camera?.id || `camera-${index}`} camera={camera || {}} />
+            ))}
+          </div>
+        )}
       </Panel>
     </div>
   )
